@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Knee Injection Trial – Data Manager</title>
+<meta name="claude:search" content="Data-entry app for a three-arm knee injection trial (corticosteroid, HA-PRP, i-PRF). Register knees, randomize, record visits with an Arabic VAS slider, Arabic PGI-I, goniometer ROM and adverse events, then review a blinded dashboard with next visit dates. Similar to an eCRF form.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--tx:#1b2430;--mu:#667085;--bd:#d9dee5;--ac:#0b6e6e;--ac2:#e3f2f2;--bad:#c0392b;--ok:#1e8449;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#10151c;--card:#19212b;--tx:#e8edf3;--mu:#9aa6b4;--bd:#2c3744;--ac:#2a9d9d;--ac2:#14302f;--bad:#ff7b6b;--ok:#58d68d}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#10151c;--card:#19212b;--tx:#e8edf3;--mu:#9aa6b4;--bd:#2c3744;--ac:#2a9d9d;--ac2:#14302f;--bad:#ff7b6b;--ok:#58d68d}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--card);z-index:10}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--card);border-bottom:1px solid var(--bd)}
+main{max-width:1100px;margin:auto;padding:12px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:12px}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:8px}.row>label{flex:1 1 150px}
+label{display:block;font-size:13px;color:var(--mu)}
+input,select,button{font:inherit;padding:8px 10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);width:100%}
+input[type=checkbox]{width:auto;margin-inline-end:6px}
+button{width:auto;cursor:pointer}.pri{background:var(--ac);color:#fff;border:0}button:disabled{opacity:.45}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}.tabs button.on{background:var(--ac);color:#fff}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:13px}th,td{border-bottom:1px solid var(--bd);padding:6px 8px;text-align:left;vertical-align:top}th{color:var(--mu)}
+.chip{display:inline-block;padding:3px 10px;border-radius:99px;background:var(--ac2);margin:2px}
+.bad{color:var(--bad)}.ok{color:var(--ok)}.mu{color:var(--mu)}.msg{margin:6px 0;font-weight:600}
+.code{font-size:36px;font-weight:700;letter-spacing:2px;color:var(--ac)}
+.sub{border:1px dashed var(--bd);border-radius:10px;padding:10px;margin-bottom:10px}
+#po{position:fixed;inset:0;z-index:50;background:var(--bg);overflow:auto;text-align:center;padding:calc(20px + env(safe-area-inset-top,0px)) 20px calc(20px + env(safe-area-inset-bottom,0px))}
+#po h2{font-size:24px;line-height:1.6}#po .pri,.pg{font-size:20px;padding:12px 28px}
+.pg{display:block;width:100%;max-width:480px;margin:8px auto}.pg.sel{background:var(--ac);color:#fff}
+.faces{display:flex;justify-content:space-between;font-size:38px;max-width:640px;margin:10px auto}
+.vr{-webkit-appearance:none;appearance:none;display:block;max-width:640px;margin:14px auto;height:22px;padding:0;border:0;border-radius:11px;background:linear-gradient(90deg,#2ecc71,#f1c40f,#e74c3c)}
+.vr::-webkit-slider-thumb{-webkit-appearance:none;width:42px;height:42px;border-radius:50%;background:#fff;border:5px solid #222}
+.vr::-moz-range-thumb{width:30px;height:30px;border-radius:50%;background:#fff;border:5px solid #222}
+.vr.un::-webkit-slider-thumb,.vr.un::-moz-range-thumb{opacity:0}
+.big{font-size:30px;font-weight:700;min-height:48px;margin:12px 0}
+</style></head><body>
+<header><b>🩺 Knee Injection Trial · Data Manager</b>
+<div class="row" style="margin:0;align-items:center"><span id="st" class="mu">Connecting…</span><select id="rl" style="width:auto"><option value="inv">Investigator (unblinded)</option><option value="ass">Assessor (blinded)</option></select></div></header>
+<main>
+<div class="tabs"><button id="tb-reg" data-t="reg">1 · Register &amp; randomize</button><button id="tb-visit" data-t="visit">2 · Visit entry</button><button id="tb-dash" data-t="dash">3 · Dashboard</button></div>
+
+<div id="v-reg" class="v">
+<div id="cons" class="card" dir="rtl" lang="ar" style="font-size:17px">
+<h2>إقرار الموافقة المستنيرة</h2>
+<p><b>عنوان الدراسة:</b> مقارنة فاعلية حقن الكورتيكوستيرويد، والبلازما الجيلاتينية الغنية بالصفائح (HA-PRP)، والفيبرين الغني بالصفائح القابل للحقن (i-PRF) في علاج آلام الركبة المزمنة — كلية الطب، جامعة طنطا.</p>
+<p><b>الغرض:</b> معرفة أي العلاجات الثلاثة أفضل في تخفيف الألم وتحسين حركة الركبة.</p>
+<p><b>الإجراء:</b> سيتم توزيعك عشوائياً (بالقرعة) على أحد العلاجات الثلاثة، ويُحقن في الركبة تحت إرشاد الموجات الصوتية، وقد يتطلب ذلك سحب ١٠–١٥ مل من دمك. ستتم متابعتك بعد ٦٠ دقيقة، وأسبوعين، وشهر، و٣ أشهر، و٦ أشهر لتقييم الألم والحركة والتحسن العام.</p>
+<p><b>المخاطر:</b> ألم أو انتفاخ مؤقت بعد الحقن، كدمة أو نزف بسيط، وعدوى نادرة جداً. وسيتم التعامل مع أي مضاعفات فوراً.</p>
+<p><b>السرية:</b> تُحفظ بياناتك بكود سري ولا تُستخدم إلا لأغراض البحث العلمي.</p>
+<p><b>حرية المشاركة:</b> مشاركتك اختيارية، ولك الحق في الانسحاب في أي وقت دون أن يؤثر ذلك على رعايتك الطبية.</p>
+<label style="font-size:17px;color:inherit"><input type="checkbox" id="cc">قرأتُ ما سبق وفهمته، وأوافق طواعيةً على المشاركة في هذه الدراسة.</label>
+<p><button id="cb" class="pri" disabled>أوافق · متابعة</button></p></div>
+<div id="frm" class="card" hidden>
+<div class="row"><label>Patient name<input id="n"></label><label>Sex<select id="sx"><option value="">—</option><option>Male</option><option>Female</option></select></label><label>Age (18–80)<input id="a" type="number" min="18" max="80"></label><label>Knee side<select id="sd"><option value="">—</option><option>Right</option><option>Left</option></select></label></div>
+<div class="row"><label>Cause of knee pain<select id="cz"><option value="">—</option><option>Primary KOA – KL grade I</option><option>Primary KOA – KL grade II</option><option>Partial meniscal tear</option><option>Partial ligament tear</option><option>Other</option></select></label><label>Details (optional)<input id="cd"></label><label>ASA grade<select id="as"><option value="">—</option><option>I</option><option>II</option></select></label></div>
+<label><input type="checkbox" id="e1">Knee pain &gt; 3 months, age 18–80, ASA I–II (baseline VAS ≥ 4 is checked at the baseline visit)</label>
+<label><input type="checkbox" id="e2">No exclusion criteria (injection in last 6 months, anticoagulants/antiplatelets, complete tear, local infection, uncontrolled DM, major organ disease, large effusion)</label>
+<p><button id="rb" class="pri">Generate code &amp; randomize</button></p><div id="rm" class="msg"></div></div>
+<div id="res" class="card" hidden></div>
+</div>
+
+<div id="v-visit" class="v" hidden>
+<div class="card"><div class="row"><label>Patient<select id="ps"></select></label><label>Visit<select id="vs"></select></label></div><div id="due" class="mu"></div><div id="wd"></div></div>
+<div id="vm" class="msg"></div>
+<div id="vf" class="card" hidden></div>
+</div>
+
+<div id="v-dash" class="v" hidden>
+<div class="card" id="sm"></div>
+<div class="card"><b>Upcoming / overdue visits</b><div class="tw" id="up"></div></div>
+<div class="card"><div class="row" style="align-items:end"><label>Search<input id="q" placeholder="code, name, side"></label><button id="ex">⬇ Export CSV</button><span id="xm" class="msg"></span></div><div id="xb" hidden><p class="mu">Copy the data, paste it into Notepad and save as <b>knee_trial.csv</b> (encoding UTF-8), or press “Copy for Excel” and paste straight into a sheet.</p><textarea id="xt" rows="6" style="width:100%" readonly></textarea><p><button id="xc">Copy CSV</button> <button id="xe">Copy for Excel</button></p></div><div class="tw"><table><thead id="th"></thead><tbody id="tb"></tbody></table></div></div>
+</div>
+</main>
+<div id="po" dir="rtl" lang="ar" hidden><div id="pb"></div></div>
+
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const V=[['base','Baseline (pre-injection)',['VAS','ROM']],['m60','60 min post-injection',['VAS','ROM']],['w2','2 weeks',['VAS','PGI']],['m1','1 month',['VAS','ROM','PGI']],['m3','3 months',['VAS','ROM','PGI']],['m6','6 months',['VAS','ROM','PGI']]];
+const PREP={S:'Betamethasone 4 mg (2 mL) + lidocaine 2% 3 mL.',P:'HA-PRP tube → high-speed centrifuge → aspirate 3–5 mL gel. No LA inside the joint.',F:'Plain PET tube → low-speed (LSCC) → upper liquid i-PRF 4–5 mL. Inject within 10–15 min. No LA inside the joint.'};
+const GN={S:'S · Corticosteroid',P:'P · HA-PRP (gelatinous)',F:'F · i-PRF'};
+const AR=['تحسن كبير جداً','تحسن كبير','تحسن طفيف','لم يحدث تغيير','ساءت الحالة قليلاً','ساءت الحالة كثيراً','ساءت الحالة بشكل كبير جداً'];
+let role='inv',DB=null,DL=null,ready=false,P={},META=null,sel='',vi=0,cur={},consentAt='';
+const inv=()=>role=='inv';
+const say=(id,t,c)=>{const e=$('#'+id);e.textContent=t;e.className='msg '+(c||'bad')};
+const nowL=()=>{const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,16)};
+const fd=(d,t)=>{d=new Date(d);return d.toLocaleDateString('en-GB',{weekday:'long',day:'2-digit',month:'short',year:'numeric'})+' ('+d.toLocaleDateString('ar-EG',{weekday:'long'})+')'+(t?' '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):'')};
+const lab=c=>inv()?`${esc(c.name)} · ${c.side} · ${c.code}`:`${c.code} · ${c.side}`;
+const aeT=a=>[a?.flare&&'Post-injection flare',a?.septic&&'Septic arthritis',a?.severe&&'Severe pain',a?.oth&&esc(a.oth)].filter(Boolean).join('; ')||'—';
+function due(c,i){const t=c.visits.base?.inj;if(!t)return null;const d=new Date(t);if(i==1)d.setMinutes(d.getMinutes()+60);if(i==2)d.setDate(d.getDate()+14);if(i==3)d.setMonth(d.getMonth()+1);if(i==4)d.setMonth(d.getMonth()+3);if(i==5)d.setMonth(d.getMonth()+6);return d}
+async function put(c){c=JSON.parse(JSON.stringify(c));P[c.code]=c;try{if(DB)await DB.doc('pt/'+c.code).set(c);else localStorage.setItem('pt',JSON.stringify(P))}catch(e){return false}ref();return true}
+function tab(t){$$('.v').forEach(x=>x.hidden=x.id!='v-'+t);$$('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t==t))}
+function setRole(){role=$('#rl').value;$('#tb-reg').hidden=!inv();if(!inv()&&!$('#v-reg').hidden)tab('visit');ref();drawVisit()}
+/* ---------- registration ---------- */
+async function reg(){
+ if(!ready)return say('rm','Still connecting…');
+ const g=id=>$('#'+id).value.trim(),name=g('n'),age=+g('a'),side=g('sd'),sex=g('sx'),cause=g('cz'),asa=g('as');
+ if(!name||!(age>=18&&age<=80)||!side||!sex||!cause||!asa)return say('rm','Complete all fields (age 18–80).');
+ if(!$('#e1').checked||!$('#e2').checked)return say('rm','Please confirm the eligibility statements.');
+ if(Object.values(P).some(c=>c.name==name&&c.side==side))return say('rm','This knee is already registered.');
+ const bil=Object.values(P).some(c=>c.name==name&&c.side!=side);
+ let m=META;try{if(DB){const s=await DB.doc('meta/rand').get();m=s.exists?s.data():null}}catch(e){return say('rm','Could not read allocation list.')}
+ m=m?{seq:[...m.seq],n:m.n}:{seq:[],n:0};
+ while(m.seq.length<=m.n){const b=['S','S','P','P','F','F'];for(let i=5;i>0;i--){const j=crypto.getRandomValues(new Uint32Array(1))[0]%(i+1);[b[i],b[j]]=[b[j],b[i]]}m.seq.push(...b)}
+ const grp=m.seq[m.n++],code='K'+String(m.n).padStart(3,'0');
+ try{if(DB)await DB.doc('meta/rand').set(m);else localStorage.setItem('mt',JSON.stringify(m))}catch(e){return say('rm','Save failed.')}
+ META=m;
+ const c={code,name,sex,age,side,cause,det:g('cd'),asa,grp,consent:consentAt,enrolled:new Date().toISOString(),visits:{}};
+ if(!await put(c))return say('rm','Save failed.');
+ $('#frm').hidden=true;const r=$('#res');r.hidden=false;
+ r.innerHTML=`<div>Patient code</div><div class="code">${code}</div><p>${esc(name)} · ${side} knee · consent recorded ${new Date(consentAt).toLocaleString('en-GB')}</p><p><b>Group: ${GN[grp]}</b><br>${PREP[grp]}</p>${bil?'<p class="bad">Bilateral case: keep ≥ 2 weeks between the two knee injections.</p>':''}<button class="pri" id="r1">Start baseline visit</button> <button id="r2">Register another knee</button>`;
+ $('#r1').onclick=()=>{$('#ps').value=code;tab('visit');pick()};$('#r2').onclick=newReg;
+}
+function newReg(){consentAt='';$('#cc').checked=false;$('#cb').disabled=true;$('#res').hidden=true;$('#frm').hidden=true;$('#cons').hidden=false;$$('#frm input,#frm select').forEach(x=>x.type=='checkbox'?x.checked=false:x.value='');say('rm','')}
+/* ---------- visits ---------- */
+function pick(){sel=$('#ps').value;const c=P[sel];vi=0;if(c){const j=V.findIndex(v=>!c.visits[v[0]]);vi=j<0?5:j}cur={};say('vm','');vsel();drawVisit()}
+function vsel(){const c=P[sel]||{visits:{}};$('#vs').innerHTML=V.map((v,i)=>`<option value="${i}"${i==vi?' selected':''}>${v[1]}${c.visits[v[0]]?' ✓':''}</option>`).join('');dueLine()}
+function dueLine(){const c=P[sel],d=c&&due(c,vi);$('#due').textContent=c?(d?'Scheduled: '+fd(d,vi==1):'Scheduled date is set once the baseline visit (injection time) is saved'):'';const w=$('#wd');w.innerHTML=c&&inv()?(c.status=='withdrawn'?'<span class="bad">Withdrawn</span>':'<button id="wb">Withdraw patient</button>'):'';if($('#wb'))$('#wb').onclick=async e=>{if(!e.target.dataset.s){e.target.dataset.s=1;e.target.textContent='Click again to confirm withdrawal';return}c.status='withdrawn';c.wAt=new Date().toISOString();await put(c)}}
+function drawVisit(){
+ const c=P[sel],box=$('#vf');box.hidden=!c;if(!c)return;
+ const [k,nm,tl]=V[vi],d=c.visits[k];
+ if(d){box.innerHTML=`<b>${nm}</b> — recorded ${fd(d.at,1)} (${d.by=='inv'?'investigator':'assessor'})<p>VAS: ${d.vas??'—'} · ROM: ${d.rom?d.rom.t+'° (flexion '+d.rom.f+'°, ext. deficit '+d.rom.e+'°)':'—'} · PGI-I: ${d.pgi??'—'}<br>Adverse events: ${aeT(d.ae)}</p>`;return}
+ box.innerHTML=`<b>${nm}</b>${k!='base'&&!c.visits.base?'<p class="bad">Record the baseline visit first.</p>':''}
+ <div class="row"><label>Visit date/time<input type="datetime-local" id="vt" value="${nowL()}"></label>${k=='base'?`<label>Injection time<input type="datetime-local" id="ij" value="${nowL()}"></label>`:''}</div>
+ ${tl.includes('VAS')?`<div class="sub"><b>Patient-reported (Arabic screen)</b> — ${tl.includes('PGI')?'VAS + PGI-I':'VAS'}<br><button id="hp" class="pri">Hand device to patient · تسليم الجهاز للمريض</button><div id="pv" class="mu"></div></div>`:''}
+ ${tl.includes('ROM')?`<div class="sub"><b>Range of motion (goniometer, assessor)</b><div class="row"><label>Max active flexion (°)<input type="number" id="fx" min="0" max="180"></label><label>Extension deficit (°)<input type="number" id="ed" min="0" max="60" value="0"></label></div>Total active ROM: <b id="rt">—</b>°</div>`:''}
+ <div class="sub"><b>Adverse events</b> (any visit)<br><label><input type="checkbox" id="a1">Post-injection flare</label><label><input type="checkbox" id="a2">Septic arthritis</label><label><input type="checkbox" id="a3">Severe pain</label><label>Other<input id="a4" placeholder="describe"></label></div>
+ <button id="sv" class="pri">Save visit</button>`;
+ if($('#hp'))$('#hp').onclick=()=>pat(tl);
+ if($('#fx'))$('#fx').oninput=$('#ed').oninput=()=>{$('#rt').textContent=$('#fx').value?$('#fx').value-($('#ed').value||0):'—'};
+ $('#sv').onclick=save;if($('#pv'))pv();
+}
+function pv(){const e=$('#pv');if(e)e.textContent=[cur.vas!=null&&'VAS '+cur.vas+'/10',cur.pgi&&'PGI-I '+cur.pgi+(cur.pgi<3?' (Responder)':'')].filter(Boolean).join(' · ')||'Not recorded yet'}
+async function save(){
+ const c=P[sel],[k,nm,tl]=V[vi],v={at:new Date($('#vt').value||Date.now()).toISOString(),by:role};
+ if(!ready)return say('vm','Still connecting…');
+ if(k!='base'&&!c.visits.base)return say('vm','Record the baseline visit first.');
+ if(tl.includes('VAS')){if(cur.vas==null)return say('vm','VAS has not been recorded by the patient.');v.vas=cur.vas}
+ if(tl.includes('PGI')){if(!cur.pgi)return say('vm','PGI-I has not been recorded by the patient.');v.pgi=cur.pgi}
+ if(tl.includes('ROM')){const f=+$('#fx').value,e=+$('#ed').value||0;if(!f)return say('vm','Enter maximum active flexion.');v.rom={f,e,t:f-e}}
+ if(k=='base')v.inj=new Date($('#ij').value||Date.now()).toISOString();
+ v.ae={flare:$('#a1').checked,septic:$('#a2').checked,severe:$('#a3').checked,oth:$('#a4').value.trim()};
+ c.visits[k]=v;
+ if(!await put(c))return say('vm','Save failed — try again.');
+ const nx=vi<5?V[vi+1][1]+' — '+fd(due(c,vi+1),vi==0):'';
+ vi=Math.min(vi+1,5);cur={};vsel();drawVisit();
+ say('vm','✓ Saved.'+(k=='base'&&v.vas<4?' ⚠ Baseline VAS < 4: does not meet the inclusion criterion.':'')+(nx?' Next: '+nx:' Study complete for this knee.'),'ok');
+}
+/* patient screen (Arabic) */
+function pat(tl){
+ const st=[];if(tl.includes('VAS'))st.push(0);if(tl.includes('PGI'))st.push(1);st.push(2);let i=0;
+ cur.vas=null;if(tl.includes('PGI'))cur.pgi=null;
+ const o=$('#po'),b=$('#pb');o.hidden=false;
+ const go=()=>{const s=st[i];
+  if(s==0){
+   b.innerHTML=`<h2>حرّك المؤشر على الخط لتحديد شدة الألم في ركبتك<br><small>(متوسط الألم خلال آخر ٢٤ ساعة)</small></h2>
+   <div class="faces" dir="ltr"><span>😀</span><span>🙂</span><span>😐</span><span>😣</span><span>😭</span></div>
+   <input type="range" id="vr" class="vr un" min="0" max="100" value="50" dir="ltr">
+   <div class="faces" dir="ltr" style="font-size:16px">${[...Array(11)].map((_,k)=>`<span>${k.toLocaleString('ar-EG')}</span>`).join('')}</div>
+   <div class="faces" dir="ltr" style="font-size:18px"><span>لا يوجد ألم</span><span>أشد ألم يمكن تخيله</span></div>
+   <div class="big" id="vv"></div><button class="pri" id="pn" disabled>التالي</button>`;
+   const r=$('#vr'),up=()=>{r.className='vr';cur.vas=Math.round(r.value)/10;const n=Math.round(cur.vas);$('#vv').textContent=cur.vas.toLocaleString('ar-EG',{minimumFractionDigits:1})+' / ١٠ — '+(n<1?'لا يوجد ألم':n<4?'ألم خفيف':n<7?'ألم متوسط':n<10?'ألم شديد':'أشد ألم يمكن تخيله');$('#pn').disabled=false};
+   ['input','change','pointerup'].forEach(e=>r.addEventListener(e,up));$('#pn').onclick=()=>{i++;go()};
+  }else if(s==1){
+   b.innerHTML=`<h2>مقارنة بحالتك قبل حقن الركبة، كيف تصف حالة ركبتك الإجمالية اليوم؟</h2>${AR.map((t,k)=>`<button class="pg" data-v="${k+1}">${t}</button>`).join('')}<p><button class="pri" id="pn" disabled>التالي</button></p>`;
+   $$('.pg').forEach(x=>x.onclick=()=>{cur.pgi=+x.dataset.v;$$('.pg').forEach(y=>y.classList.toggle('sel',y==x));$('#pn').disabled=false});$('#pn').onclick=()=>{i++;go()};
+  }else{
+   b.innerHTML=`<h2>شكراً لك</h2><p style="font-size:20px">من فضلك أعِد الجهاز إلى الطبيب.</p><button class="pri" id="pn">تم</button>`;$('#pn').onclick=()=>{o.hidden=true;pv()};
+  }};
+ go();
+}
+/* ---------- dashboard ---------- */
+const nxt=(c,i)=>{if(c.status=='withdrawn')return'Withdrawn';if(i>4)return'Study complete';const d=due(c,i+1),n=V[i+1][1];if(!d)return'—';return c.visits[V[i+1][0]]?`${n}: <span class="ok">✓ done</span>`:`${n}:<br><span class="${d<new Date()?'bad':''}">${fd(d,i==0)}</span>`};
+function dash(){
+ const q=$('#q').value.toLowerCase(),L=Object.values(P).sort((a,b)=>a.code<b.code?-1:1),now=new Date();let rows='',nv=0,up=[],od=0;
+ L.forEach(c=>{
+  const b=c.visits.base;
+  V.forEach(([k,nm],i)=>{const v=c.visits[k];if(!v)return;nv++;
+   if(q&&!(c.code.toLowerCase().includes(q)||c.side.toLowerCase().includes(q)||(inv()&&c.name.toLowerCase().includes(q))))return;
+   const dl=(x,y)=>b&&k!='base'&&x!=null&&y!=null?` <small>(Δ${x-y>0?'+':''}${(x-y).toFixed(1)})</small>`:'';
+   rows+=`<tr><td>${inv()?`<b>${esc(c.name)}</b><br><small>${c.side} · ${c.code}</small>`:`<b>${c.code}</b> <small>${c.side}</small>`}</td>${inv()?`<td>${c.grp}</td>`:''}<td>${nm}</td><td>${fd(v.at,1)}</td><td>${v.vas??'—'}${k=='base'&&v.vas<4?' <b class="bad">⚠&lt;4</b>':dl(v.vas,b?.vas)}</td><td>${v.rom?v.rom.t+'°'+dl(v.rom.t,b?.rom?.t):'—'}</td><td>${v.pgi?v.pgi+(v.pgi<3?' (R)':' (NR)'):'—'}</td><td>${aeT(v.ae)}</td><td>${nxt(c,i)}</td></tr>`});
+  if(c.status!='withdrawn'&&b){const j=V.findIndex(v=>!c.visits[v[0]]);if(j>0){const d=due(c,j);up.push([d,`<tr><td>${lab(c)}</td><td>${V[j][1]}</td><td class="${d<now?'bad':''}">${fd(d,j==1)}${d<now?' — overdue':''}</td></tr>`]);if(d<now)od++}}
+ });
+ const gc=g=>L.filter(c=>c.grp==g).length;
+ $('#sm').innerHTML=`<span class="chip">Knees enrolled: <b>${L.length}</b></span>${inv()?`<span class="chip">S ${gc('S')} · P ${gc('P')} · F ${gc('F')}</span>`:''}<span class="chip">Visits recorded: <b>${nv}</b></span><span class="chip ${od?'bad':''}">Overdue: <b>${od}</b></span>`;
+ $('#up').innerHTML=up.length?'<table><tr><th>Patient</th><th>Next visit</th><th>Date &amp; day</th></tr>'+up.sort((a,b)=>a[0]-b[0]).map(x=>x[1]).join('')+'</table>':'<span class="mu">None</span>';
+ $('#th').innerHTML=`<tr><th>Patient</th>${inv()?'<th>Group</th>':''}<th>Visit</th><th>Date</th><th>VAS (0–10)</th><th>ROM</th><th>PGI-I</th><th>Adverse events</th><th>Next visit (date &amp; day)</th></tr>`;
+ $('#tb').innerHTML=rows||'<tr><td colspan="9" class="mu">No visits recorded yet.</td></tr>';
+}
+function ref(){
+ const L=Object.values(P).sort((a,b)=>a.code<b.code?-1:1);
+ $('#ps').innerHTML='<option value="">— select —</option>'+L.map(c=>`<option value="${c.code}"${c.code==sel?' selected':''}>${lab(c)}${c.status=='withdrawn'?' (withdrawn)':''}</option>`).join('');
+ vsel();dash();
+}
+function box(R){
+ $('#xb').hidden=false;const t=$('#xt');t.value=R.join('\n');
+ const cp=s=>{t.value=s;t.focus();t.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}say('xm',ok?'Copied ✓ — now paste it.':'Press Ctrl+C to copy the selected text.',ok?'ok':'bad')};
+ $('#xc').onclick=()=>cp(R.join('\n'));
+ $('#xe').onclick=()=>cp(R.map((r,i)=>i?r.slice(1,-1).split('","').join('\t').replace(/""/g,'"'):r.split(',').join('\t')).join('\n'));
+ say('xm','Direct download is blocked in this view — copy the data below instead.');
+}
+async function exp(){
+ 
+ const q=x=>'"'+String(x??'').replace(/"/g,'""')+'"',H=['code',...inv()?['name','group']:[],'sex','age','knee','cause','asa','consent_at','status','visit','visit_at','vas','rom_flexion','rom_ext_deficit','rom_total','pgi','ae_flare','ae_septic','ae_severe','ae_other'],R=[H.join(',')];
+ Object.values(P).forEach(c=>V.forEach(([k],i)=>{const v=c.visits[k];if(!v)return;R.push([c.code,...inv()?[c.name,c.grp]:[],c.sex,c.age,c.side,c.cause,c.asa,c.consent,c.status||'active',k,v.at,v.vas,v.rom?.f,v.rom?.e,v.rom?.t,v.pgi,+!!v.ae?.flare,+!!v.ae?.septic,+!!v.ae?.severe,v.ae?.oth].map(q).join(','))}));
+ DL=DL||await Promise.race([Promise.resolve(window.claude?.use?window.claude.use('downloads'):null).catch(()=>null),new Promise(r=>setTimeout(r,5000,null))]);
+ try{if(!DL)throw 0;await DL.save({filename:'knee_trial_'+new Date().toISOString().slice(0,10)+'.csv',data:'\ufeff'+R.join('\n')});say('xm','Saved.','ok')}catch(e){box(R)}
+}
+/* ---------- wiring ---------- */
+$$('.tabs button').forEach(b=>b.onclick=()=>tab(b.dataset.t));
+$('#rl').onchange=setRole;$('#cc').onchange=()=>$('#cb').disabled=!$('#cc').checked;
+$('#cb').onclick=()=>{consentAt=new Date().toISOString();$('#cons').hidden=true;$('#frm').hidden=false};
+$('#rb').onclick=reg;$('#ps').onchange=pick;$('#vs').onchange=()=>{vi=+$('#vs').value;cur={};say('vm','');dueLine();drawVisit()};
+$('#q').oninput=dash;$('#ex').onclick=exp;
+tab('reg');ref();
+(async()=>{
+ const T=p=>Promise.race([Promise.resolve(p).catch(()=>null),new Promise(r=>setTimeout(r,10000,null))]),u=n=>window.claude?.use?window.claude.use(n):null;
+ DB=await T(u('db'));DL=await T(u('downloads'));
+ if(DB){DB.collection('pt').onSnapshot(s=>{P={};s.docs.forEach(x=>P[x.id]=x.data());ref()},()=>{});DB.doc('meta/rand').onSnapshot(s=>{META=s.exists?s.data():null},()=>{})}
+ else{try{P=JSON.parse(localStorage.getItem('pt')||'{}');META=JSON.parse(localStorage.getItem('mt')||'null')}catch(e){}ref()}
+ $('#st').textContent=DB?'● Shared database':'● This browser only';ready=true;
+})();
+</script></body></html>
